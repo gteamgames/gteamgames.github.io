@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Logic 6-bit Encoder</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #101522;
+    color: #e8efff;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+h1 { color: #65d9ff; }
+
+.panel {
+    background: #1b2435;
+    padding: 20px;
+    border-radius: 14px;
+    margin: 18px 0;
+    border: 1px solid #34435e;
+}
+
+textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    padding: 15px;
+    border-radius: 9px;
+    border: 1px solid #455875;
+    background: #101827;
+    color: white;
+    font-size: 16px;
+    font-family: monospace;
+}
+
+button {
+    background: #168cbd;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+button:hover { background: #20a9df; }
+
+#output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: monospace;
+    line-height: 1.8;
+    color: #8ee5ff;
+}
+
+.stats {
+    color: #9baac3;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 9px;
+    text-align: left;
+    border-bottom: 1px solid #34435e;
+}
+
+th { color: #65d9ff; }
+
+td:nth-child(1), td:nth-child(2) {
+    font-family: monospace;
+}
+
+.unsupported { color: #ff7777; }
+
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Build Logic 6-bit Encoder</h1>
+<p>Convert normal text into Build Logic's 6-bit character encoding.</p>
+
+<div class="panel">
+<h3>Input Text</h3>
+<textarea id="input" placeholder="Type something here..."></textarea>
+<div class="stats" id="inputStats">0 characters</div>
+</div>
+
+<div class="panel">
+<h3>Encoded Output</h3>
+<div id="output">Your binary output will appear here.</div>
+<div class="stats" id="stats">0 bits</div>
+<button onclick="copyOutput()">Copy Binary</button>
+<button onclick="copyGrouped()">Copy Grouped</button>
+</div>
+
+<div class="panel">
+<h3>Character Lookup Table</h3>
+<table>
+<thead>
+<tr><th>Binary</th><th>Character</th><th>Decimal</th></tr>
+</thead>
+<tbody id="lookup"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+const chars = [
+    " ", "a","b","c","d","e","f","g",
+    "h","i","j","k","l","m","n","o",
+    "p","q","r","s","t","u","v","w",
+    "x","y","z","1","2","3","4","5",
+    "6","7","8","9","0","-","=",".",
+    ",",";","/","à","â","ç","è","é",
+    "ê","î","ï","û","|","[",']','"',
+    "ORANGE","YELLOW","GREEN","BLUE",
+    "PURPLE","WHITE","▶",""
+];
+
+const encoder = {};
+
+chars.forEach((char, index) => {
+    if (char !== "" && char !== " ") {
+        encoder[char] = index.toString(2).padStart(6, "0");
+    }
+});
+
+function convert() {
+    const input = document.getElementById("input").value;
+    const output = [];
+    const errors = [];
+
+    for (const char of input.toLowerCase()) {
+        if (encoder[char] !== undefined) {
+            output.push(encoder[char]);
+        } else {
+            errors.push(char);
+        }
+    }
+
+    const result = output.join(" ");
+    document.getElementById("output").textContent =
+        result || "(No encodable characters)";
+
+    document.getElementById("inputStats").textContent =
+        input.length + " characters";
+
+    document.getElementById("stats").textContent =
+        output.length + " characters | " +
+        output.length * 6 + " bits | " +
+        errors.length + " unsupported";
+
+    document.getElementById("stats").className =
+        errors.length ? "stats unsupported" : "stats";
+}
+
+function copyOutput() {
+    const input = document.getElementById("input").value;
+    const result = encode(input);
+    navigator.clipboard.writeText(result);
+}
+
+function copyGrouped() {
+    const input = document.getElementById("input").value;
+    navigator.clipboard.writeText(encode(input));
+}
+
+function encode(input) {
+    return [...input.toLowerCase()]
+        .filter(c => encoder[c] !== undefined)
+        .map(c => encoder[c])
+        .join(" ");
+}
+
+function buildTable() {
+    const tbody = document.getElementById("lookup");
+
+    chars.forEach((char, index) => {
+        const tr = document.createElement("tr");
+
+        const binary = index.toString(2).padStart(6, "0");
+
+        tr.innerHTML = `
+            <td>${binary}</td>
+            <td></td>
+            <td>${index}</td>
+        `;
+
+        tr.children[1].textContent =
+            char === " " ? "Blank" :
+            char === "" ? "Blank (unused)" :
+            char;
+
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById("input")
+    .addEventListener("input", convert);
+
+buildTable();
+convert();
+</script>
+</body>
+</html>
